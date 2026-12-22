@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F2942">
+<title>영도 봉래동 디지털 해양공간 파일럿 | GIS 웹 지도</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --navy:#0F2942;
+  --navy-700:#1B3B59;
+  --ink:#13212F;
+  --muted:#5C6C7C;
+  --faint:#8D9AA7;
+  --line:rgba(15,41,66,.11);
+  --line-strong:rgba(15,41,66,.20);
+  --panel:rgba(255,255,255,.90);
+  --glass:rgba(255,255,255,.82);
+  --risk:#C7362B;
+  --risk-soft:rgba(199,54,43,.12);
+  --amber:#A96500;
+  --amber-soft:rgba(201,128,0,.14);
+  --teal:#0B8C74;
+  --teal-soft:rgba(11,140,116,.13);
+  --blue:#1F6FB2;
+  --blue-soft:rgba(31,111,178,.12);
+  --shadow:0 20px 55px rgba(8,28,50,.20), 0 2px 8px rgba(8,28,50,.08);
+  --radius:20px;
+  --font:'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  --mono:'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font-family:var(--font); color:var(--ink); background:#dfe7ee;
+  font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  word-break:keep-all; overflow:hidden;
+}
+button{font-family:inherit}
+
+#app{position:fixed; inset:0; overflow:hidden}
+#map{position:absolute; inset:0; background:#dfe7ee; z-index:1}
+
+/* ---------- Leaflet tuning ---------- */
+.leaflet-container{font-family:var(--font); background:#dfe7ee}
+.leaflet-control-zoom{border:0 !important; box-shadow:0 10px 26px rgba(8,28,50,.22) !important; border-radius:12px !important; overflow:hidden; margin:0 16px 16px 0 !important}
+.leaflet-control-zoom a{
+  width:38px !important; height:38px !important; line-height:38px !important;
+  background:rgba(255,255,255,.94) !important; color:var(--navy) !important;
+  font-size:19px !important; font-weight:500; border-color:var(--line) !important;
+}
+.leaflet-control-zoom a:hover{background:#fff !important}
+.leaflet-control-scale-line{
+  background:rgba(255,255,255,.82); border:1.5px solid var(--navy); border-top:none;
+  color:var(--navy); font-weight:600; font-size:10.5px; padding:1px 5px 2px; border-radius:0 0 4px 4px;
+}
+.leaflet-control-attribution{
+  background:rgba(255,255,255,.78) !important; color:#5b6b7b !important;
+  font-size:10.5px !important; padding:2px 8px !important; border-radius:8px 0 0 0;
+  backdrop-filter:blur(8px);
+}
+.leaflet-control-attribution a{color:#2f5d85 !important}
+.attr-prefix{font-weight:700; color:var(--navy)}
+
+/* ---------- Panel (desktop floating / mobile sheet) ---------- */
+.panel{
+  position:absolute; z-index:1100; top:16px; left:16px; bottom:16px; width:376px;
+  display:flex; flex-direction:column;
+  background:var(--panel); backdrop-filter:blur(22px) saturate(150%); -webkit-backdrop-filter:blur(22px) saturate(150%);
+  border:1px solid rgba(255,255,255,.65); border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  transition:transform .34s cubic-bezier(.22,.8,.22,1), opacity .25s ease;
+}
+.panel.collapsed{transform:translateX(calc(-100% - 26px)); opacity:0; pointer-events:none}
+.panel-scroll{overflow-y:auto; overflow-x:hidden; padding:18px 18px 16px; scrollbar-width:thin; scrollbar-color:rgba(15,41,66,.25) transparent; flex:1}
+.panel-scroll::-webkit-scrollbar{width:6px}
+.panel-scroll::-webkit-scrollbar-thumb{background:rgba(15,41,66,.22); border-radius:6px}
+
+.sheet-handle{display:none}
+.panel-head{position:relative; padding-right:34px}
+.eyebrow{
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:11px; font-weight:700; letter-spacing:.02em; color:var(--navy-700);
+  background:rgba(15,41,66,.07); padding:4px 9px; border-radius:999px;
+}
+.eyebrow i{width:6px; height:6px; border-radius:50%; background:var(--teal); display:inline-block}
+h1{margin:9px 0 5px; font-size:21px; line-height:1.24; font-weight:800; letter-spacing:-.025em; color:var(--navy)}
+.sub{margin:0; font-size:12.5px; line-height:1.5; color:var(--muted)}
+.icon-btn{
+  position:absolute; top:-4px; right:-6px; width:32px; height:32px; border-radius:10px;
+  border:1px solid var(--line); background:rgba(255,255,255,.7); color:var(--navy);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:15px;
+}
+.icon-btn:hover{background:#fff}
+
+.block{margin-top:16px}
+.block + .block{margin-top:14px}
+.block-title{
+  display:flex; justify-content:space-between; align-items:baseline;
+  font-size:12px; font-weight:800; letter-spacing:.03em; color:var(--navy);
+  margin-bottom:8px;
+}
+.block-hint{font-size:10.5px; font-weight:500; color:var(--faint); letter-spacing:0}
+
+/* segmented control */
+.seg{display:grid; grid-template-columns:1fr 1fr; gap:4px; background:rgba(15,41,66,.07); padding:4px; border-radius:14px}
+.seg-btn{
+  appearance:none; border:0; background:transparent; border-radius:11px; padding:8px 6px;
+  font-size:12.5px; font-weight:700; color:var(--muted); cursor:pointer; line-height:1.25;
+  display:flex; flex-direction:column; align-items:center; gap:1px;
+  transition:background .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.seg-btn small{font-size:10.5px; font-weight:600; opacity:.75; letter-spacing:.01em}
+.seg-btn.on{background:#fff; color:var(--navy); box-shadow:0 1px 3px rgba(8,28,50,.14), 0 4px 12px rgba(8,28,50,.08)}
+.seg-btn.on small{opacity:.85; color:var(--navy-700)}
+
+.kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px}
+.kpi{
+  background:rgba(15,41,66,.055); border-radius:14px; padding:10px 8px 9px; text-align:center;
+  border:1px solid rgba(255,255,255,.5);
+}
+.kpi-num{font-size:24px; font-weight:800; letter-spacing:-.02em; line-height:1.1}
+.kpi-num.risk{color:var(--risk)}
+.kpi-num.open{color:var(--teal)}
+.kpi-num.view{color:var(--blue)}
+.kpi-num.bump{animation:bump .36s ease}
+@keyframes bump{0%{transform:scale(.82); opacity:.4}100%{transform:scale(1); opacity:1}}
+.kpi-label{margin-top:2px; font-size:11px; font-weight:700; color:var(--muted)}
+.mode-note{margin:8px 2px 0; font-size:11px; line-height:1.45; color:var(--faint)}
+
+/* layers */
+.layers{display:grid; gap:6px}
+.layer-row{
+  appearance:none; width:100%; display:flex; align-items:center; gap:10px; text-align:left;
+  border:1px solid var(--line); background:rgba(255,255,255,.55); border-radius:13px;
+  padding:8px 10px; cursor:pointer; transition:background .18s ease, border-color .18s ease, opacity .18s ease;
+}
+.layer-row:hover{background:#fff}
+.layer-row[aria-pressed="false"]{opacity:.5}
+.swatch{width:26px; height:20px; border-radius:6px; flex:0 0 26px; position:relative; overflow:hidden}
+.sw-restricted{background:rgba(213,71,59,.26); border:2px dashed #C7362B}
+.sw-open{background:rgba(16,161,132,.26); border:2px solid #0B8C74}
+.sw-routes{background:transparent; border:0}
+.sw-routes::before{content:''; position:absolute; left:0; right:0; top:50%; height:0; border-top:3px dashed #1F6FB2; transform:translateY(-50%)}
+.sw-pins{background:transparent; border:0; display:flex; align-items:center; justify-content:center}
+.sw-pins::before{
+  content:'1'; width:16px; height:16px; border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+  background:#1F6FB2; color:#fff; font-size:10px; font-weight:800; display:flex; align-items:center; justify-content:center;
+  transform:rotate(-45deg);
+}
+.layer-text{flex:1; display:flex; flex-direction:column; line-height:1.25; min-width:0}
+.layer-text b{font-size:12.5px; font-weight:800; color:var(--navy)}
+.layer-text small{font-size:10.5px; color:var(--faint); font-weight:500; margin-top:2px}
+.layer-count{font-size:11px; font-weight:700; color:var(--faint); margin-right:2px}
+.switch{width:30px; height:18px; border-radius:999px; background:rgba(15,41,66,.18); position:relative; flex:0 0 30px; transition:background .2s ease}
+.switch::after{content:''; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s ease}
+.layer-row[aria-pressed="true"] .switch{background:var(--navy)}
+.layer-row[aria-pressed="true"] .switch::after{transform:translateX(12px)}
+
+/* spot quick list */
+.spots{list-style:none; margin:0; padding:0; display:grid; gap:6px}
+.spot-btn{
+  appearance:none; width:100%; display:flex; align-items:center; gap:10px; text-align:left;
+  border:1px solid var(--line); background:rgba(255,255,255,.55); border-radius:13px;
+  padding:8px 10px; cursor:pointer; transition:background .18s ease, border-color .18s ease, transform .12s ease;
+}
+.spot-btn:hover{background:#fff}
+.spot-btn:active{transform:scale(.992)}
+.spot-btn.active{border-color:var(--navy); background:#fff; box-shadow:0 0 0 1px var(--navy) inset}
+.spot-num{
+  flex:0 0 26px; width:26px; height:26px; border-radius:50%; color:#fff; font-size:12.5px;
+  font-weight:800; display:flex; align-items:center; justify-content:center;
+  box-shadow:0 2px 6px rgba(8,28,50,.25);
+}
+.lv-restricted{background:var(--risk)}
+.lv-caution{background:#C98000}
+.lv-open{background:var(--teal)}
+.spot-text{flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3}
+.spot-name{font-size:12.5px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.spot-addr{font-size:10.5px; color:var(--faint); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.spot-badge{
+  flex:0 0 auto; font-size:10px; font-weight:800; padding:3px 7px; border-radius:999px; color:#fff;
+  white-space:nowrap;
+}
+
+.block-actions{display:grid; grid-template-columns:1.4fr 1fr; gap:8px; margin-top:16px}
+.primary-btn{
+  appearance:none; border:0; border-radius:13px; background:var(--navy); color:#fff;
+  padding:10px 12px; cursor:pointer; display:flex; flex-direction:column; align-items:flex-start; gap:1px;
+  font-size:13px; font-weight:800; box-shadow:0 8px 20px rgba(15,41,66,.28);
+  transition:transform .12s ease, background .18s ease;
+}
+.primary-btn:hover{background:#153655}
+.primary-btn:active{transform:scale(.985)}
+.primary-btn small{font-size:10px; font-weight:600; opacity:.72}
+.ghost-btn{
+  appearance:none; border:1px solid var(--line-strong); border-radius:13px; background:rgba(255,255,255,.55);
+  color:var(--navy); font-size:12.5px; font-weight:800; cursor:pointer; padding:0 8px;
+}
+.ghost-btn:hover{background:#fff}
+.foot{margin:12px 2px 0; font-size:10px; line-height:1.5; color:var(--faint)}
+
+/* reopen button (desktop) */
+.reopen-btn{
+  position:absolute; z-index:1100; top:16px; left:16px; display:none; align-items:center; gap:8px;
+  border:1px solid rgba(255,255,255,.65); background:var(--glass); backdrop-filter:blur(16px);
+  color:var(--navy); font-weight:800; font-size:13px; padding:10px 14px; border-radius:13px;
+  box-shadow:var(--shadow); cursor:pointer;
+}
+.reopen-btn svg{width:16px; height:16px}
+#app.panel-collapsed .reopen-btn{display:inline-flex}
+
+/* ---------- map chrome (top-right) ---------- */
+.chrome{position:absolute; z-index:1050; top:16px; right:16px; display:flex; flex-direction:column; align-items:flex-end; gap:10px; pointer-events:none}
+.chrome > *{pointer-events:auto}
+.basemap-seg{display:flex; gap:4px; background:var(--glass); backdrop-filter:blur(16px); padding:4px; border-radius:14px; box-shadow:var(--shadow); border:1px solid rgba(255,255,255,.6)}
+.basemap-seg .seg-btn{flex-direction:row; gap:6px; padding:7px 12px; font-size:12.5px}
+.basemap-seg .seg-btn svg{width:14px; height:14px; flex:0 0 14px}
+.legend-card{
+  background:var(--glass); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,.6);
+  border-radius:16px; padding:10px 12px; box-shadow:var(--shadow); font-size:11px; color:var(--muted);
+  display:grid; gap:5px; min-width:172px;
+}
+.legend-row{display:flex; align-items:center; gap:8px; font-weight:600; color:var(--navy-700)}
+.legend-row .lg{width:22px; height:14px; border-radius:4px; flex:0 0 22px}
+.lg.restricted{background:rgba(213,71,59,.26); border:2px dashed #C7362B}
+.lg.open{background:rgba(16,161,132,.26); border:2px solid #0B8C74}
+.lg.route{border:0; position:relative}
+.lg.route::before{content:''; position:absolute; left:0; right:0; top:50%; border-top:2.5px dashed #1F6FB2}
+.lg.pin{display:flex; align-items:center; justify-content:center; background:transparent; border:0; position:relative}
+.lg.pin::before{content:'●'; color:#1F6FB2; font-size:15px; line-height:1}
+.legend-mode{display:flex; align-items:center; gap:6px; padding-top:6px; border-top:1px solid var(--line); font-weight:800; color:var(--navy)}
+.legend-mode i{width:7px; height:7px; border-radius:50%; background:var(--navy); display:inline-block}
+.fit-btn{
+  display:inline-flex; align-items:center; gap:6px; border:1px solid rgba(255,255,255,.6); background:var(--glass);
+  backdrop-filter:blur(16px); color:var(--navy); font-weight:800; font-size:12px; padding:8px 12px;
+  border-radius:12px; cursor:pointer; box-shadow:var(--shadow);
+}
+.fit-btn:hover{background:#fff}
+.fit-btn svg{width:14px; height:14px}
+
+/* ---------- Pins ---------- */
+.pin-wrap{background:none !important; border:0 !important}
+.pin{position:relative; width:36px; height:45px; filter:drop-shadow(0 6px 8px rgba(8,25,45,.38)); transform-origin:50% 100%; transition:transform .16s ease}
+.pin svg{display:block}
+.pin-num{position:absolute; top:8px; left:0; width:36px; text-align:center; line-height:22px; font-size:15px; font-weight:800; color:#fff}
+.pin.lv-restricted{background:none; color:var(--risk)}
+.pin.lv-caution{background:none; color:#C98000}
+.pin.lv-open{background:none; color:var(--teal)}
+.pin:hover, .pin.active{transform:scale(1.12)}
+.pin.active .pin-pulse{position:absolute; inset:-6px -6px 4px -6px; border-radius:50%; border:2px solid currentColor; opacity:.45; animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.7); opacity:.55}100%{transform:scale(1.35); opacity:0}}
+
+/* ---------- Route arrows ---------- */
+.arrow-wrap{background:none !important; border:0 !important}
+.bn-arrow{width:16px; height:16px; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 1px 2px rgba(255,255,255,.9))}
+.bn-arrow svg{display:block}
+.route-flow{animation:routeFlow 1.5s linear infinite}
+@keyframes routeFlow{to{stroke-dashoffset:-30}}
+
+/* ---------- Tooltips / popups ---------- */
+.leaflet-tooltip.bn-tip{
+  background:rgba(15,41,66,.92); color:#fff; border:0; border-radius:10px; padding:6px 10px;
+  font-family:var(--font); font-size:11.5px; font-weight:700; box-shadow:0 8px 20px rgba(5,20,40,.3);
+}
+.leaflet-tooltip.bn-tip::before{border-top-color:rgba(15,41,66,.92)}
+.leaflet-tooltip.bn-tip small{display:block; font-size:10.5px; font-weight:600; opacity:.8; margin-top:1px}
+
+.bn-popup .leaflet-popup-content-wrapper{border-radius:18px; padding:0; background:#fff; box-shadow:0 24px 60px rgba(6,22,42,.3), 0 2px 6px rgba(6,22,42,.12); overflow:hidden}
+.bn-popup .leaflet-popup-content{margin:0; width:304px !important; font-family:var(--font); line-height:1.4}
+.bn-popup .leaflet-popup-tip{box-shadow:none; background:#fff}
+.bn-popup a.leaflet-popup-close-button{top:8px; right:8px; width:26px; height:26px; font-size:20px; line-height:22px; color:#8d9aa7; border-radius:8px}
+.bn-popup a.leaflet-popup-close-button:hover{background:rgba(15,41,66,.07); color:var(--navy)}
+
+.pop{padding:14px 14px 12px}
+.pop-head{display:flex; gap:10px; align-items:flex-start; padding-right:22px}
+.pop-num{
+  flex:0 0 30px; width:30px; height:30px; border-radius:50%; color:#fff; font-size:14px; font-weight:800;
+  display:flex; align-items:center; justify-content:center; box-shadow:0 3px 8px rgba(8,28,50,.25);
+}
+.pop-head h3{margin:0; font-size:14.5px; font-weight:800; color:var(--navy); letter-spacing:-.01em; line-height:1.3}
+.pop-chip{display:inline-block; font-size:10px; font-weight:800; color:#fff; padding:2px 7px; border-radius:999px; margin-bottom:4px}
+.pop-addr{margin-top:8px; font-size:11.5px; color:var(--muted); display:flex; gap:5px; align-items:flex-start}
+.pop-addr svg{width:12px; height:12px; flex:0 0 12px; margin-top:2px; color:var(--faint)}
+.pop-notes{display:grid; gap:6px; margin-top:10px}
+.pop-note{border:1px solid var(--line); border-radius:11px; padding:8px 9px; background:rgba(15,41,66,.035)}
+.pop-note.active{border-color:var(--navy); background:#fff; box-shadow:0 0 0 1px var(--navy) inset}
+.pop-note-k{font-size:10.5px; font-weight:800; color:var(--navy-700); display:flex; justify-content:space-between; align-items:center; letter-spacing:.01em}
+.pop-note-k em{font-style:normal; font-size:9.5px; font-weight:800; color:#fff; background:var(--navy); padding:1px 6px; border-radius:999px}
+.pop-note p{margin:4px 0 0; font-size:11.5px; color:#34475a; line-height:1.48}
+.pop-meta{margin-top:9px; display:grid; gap:3px; font-size:11px; color:var(--muted)}
+.pop-meta div{display:flex; gap:8px; align-items:baseline}
+.pop-meta span{flex:0 0 42px; color:var(--faint); font-weight:700; font-size:10px}
+.pop-meta code{font-family:var(--mono); font-size:11px; color:var(--navy-700); background:rgba(15,41,66,.06); padding:1px 5px; border-radius:5px}
+.pop-tags{display:flex; flex-wrap:wrap; gap:4px; margin-top:8px}
+.pop-tags span{font-size:10px; font-weight:700; color:var(--navy-700); background:rgba(15,41,66,.07); padding:2px 7px; border-radius:999px}
+.pop-placeholder{
+  margin-top:10px; border:1.5px dashed rgba(15,41,66,.28); border-radius:12px; padding:9px 10px;
+  background:repeating-linear-gradient(135deg, rgba(15,41,66,.035) 0 6px, rgba(15,41,66,.01) 6px 12px);
+}
+.pop-placeholder .ph-title{font-size:10.5px; font-weight:800; color:var(--navy); display:flex; align-items:center; gap:5px}
+.pop-placeholder .ph-title svg{width:13px; height:13px}
+.pop-placeholder p{margin:4px 0 6px; font-size:10.5px; color:var(--muted); line-height:1.45}
+.ph-chips{display:flex; gap:4px; flex-wrap:wrap}
+.ph-chips span{font-size:9.5px; font-weight:700; color:var(--faint); border:1px solid var(--line-strong); padding:1px 6px; border-radius:999px; background:#fff}
+.pop-foot{margin-top:10px; display:flex; justify-content:space-between; align-items:center}
+.pop-link{font-size:11px; font-weight:800; color:var(--blue); text-decoration:none}
+.pop-link:hover{text-decoration:underline}
+.pop-copy{appearance:none; border:1px solid var(--line-strong); background:#fff; border-radius:8px; font-size:10.5px; font-weight:700; color:var(--navy); padding:4px 8px; cursor:pointer}
+.pop-copy:hover{background:rgba(15,41,66,.05)}
+
+.pop-zone{padding:13px 14px 12px}
+.pop-zone h3{margin:0 0 4px; font-size:14px; font-weight:800; color:var(--navy)}
+.pop-zone p{margin:4px 0 0; font-size:11.5px; color:#34475a; line-height:1.5}
+.pop-zone .pop-area{margin-top:8px; font-size:10.5px; color:var(--faint); font-weight:700}
+
+/* ---------- Modal ---------- */
+.modal{position:absolute; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(8,26,46,.45); backdrop-filter:blur(6px)}
+.modal[hidden]{display:none}
+.modal-card{
+  width:min(560px,100%); max-height:82vh; overflow:auto; background:#fff; border-radius:20px;
+  box-shadow:0 30px 80px rgba(4,18,36,.45); padding:22px 22px 18px;
+}
+.modal-card h2{margin:0 0 4px; font-size:18px; font-weight:800; color:var(--navy); letter-spacing:-.02em}
+.modal-card .modal-sub{margin:0 0 14px; font-size:12px; color:var(--muted)}
+.modal-card ul{margin:0; padding:0; list-style:none; display:grid; gap:9px}
+.modal-card li{font-size:12.5px; line-height:1.55; color:#34475a; padding-left:0; display:grid; grid-template-columns:84px 1fr; gap:8px}
+.modal-card li b{font-size:11.5px; color:var(--navy); font-weight:800}
+.modal-close{margin-top:16px; width:100%; appearance:none; border:0; border-radius:12px; background:var(--navy); color:#fff; font-size:13px; font-weight:800; padding:11px; cursor:pointer}
+.modal-close:hover{background:#153655}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:absolute; z-index:3000; left:50%; bottom:26px; transform:translateX(-50%) translateY(16px);
+  background:var(--navy); color:#fff; font-size:12.5px; font-weight:700; padding:10px 16px; border-radius:12px;
+  box-shadow:0 14px 34px rgba(4,18,36,.4); opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease;
+  white-space:nowrap;
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+/* ---------- Responsive (mobile bottom sheet) ---------- */
+@media (min-width:769px){
+  .leaflet-bottom.leaflet-left{left:398px}
+}
+@media (max-width:768px){
+  .panel{
+    top:auto; left:0; right:0; bottom:0; width:100%; max-height:82vh; border-radius:24px 24px 0 0;
+    transform:translateY(calc(100% - 150px)); opacity:1; pointer-events:auto;
+    border:0; border-top:1px solid rgba(255,255,255,.7);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .panel.sheet-open{transform:translateY(0)}
+  .panel.collapsed{transform:translateY(calc(100% - 150px)); opacity:1; pointer-events:auto}
+  .sheet-handle{
+    display:flex; justify-content:center; padding:8px 0 2px; cursor:pointer; flex:0 0 auto;
+    border:0; background:transparent; width:100%;
+  }
+  .sheet-handle span{width:42px; height:5px; border-radius:999px; background:rgba(15,41,66,.25); display:block}
+  .panel-scroll{padding:2px 16px 18px}
+  #panelCollapse{display:none}
+  .reopen-btn{display:none !important}
+  .panel-head h1{font-size:18px; margin-top:6px}
+  .panel-head .sub{display:none}
+  .eyebrow{font-size:10px}
+  .block:first-of-type{margin-top:12px}
+  .chrome{top:10px; right:10px; gap:8px}
+  .legend-card{display:none}
+  .basemap-seg .seg-btn{padding:6px 10px; font-size:11.5px}
+  .leaflet-bottom.leaflet-left{bottom:150px; left:4px}
+  .leaflet-bottom.leaflet-right{bottom:150px}
+  .leaflet-control-zoom{margin:0 10px 10px 0 !important}
+  .leaflet-control-attribution{font-size:9px !important; max-width:64vw}
+  .bn-popup .leaflet-popup-content{width:272px !important}
+  .panel.sheet-open ~ .chrome{display:none}
+}
+@media (max-width:380px){
+  .spot-badge{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="map" aria-label="영도 봉래동 디지털 해양공간 GIS 지도"></div>
+
+  <!-- top-right map chrome -->
+  <div class="chrome" id="chrome">
+    <div class="basemap-seg" role="tablist" aria-label="배경지도 전환">
+      <button type="button" class="seg-btn on" data-base="street" role="tab" aria-selected="true">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.5 6 2.5l4 2 4.5-2v9l-4.5 2-4-2-4.5 2z"/><path d="M6 2.5v9M10 4.5v9"/></svg>
+        도로·지형
+      </button>
+      <button type="button" class="seg-btn" data-base="satellite" role="tab" aria-selected="false">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c1.8 1.6 2.7 3.5 2.7 5.5S9.8 12 8 13.5C6.2 12 5.3 10 5.3 8S6.2 4.1 8 2.5z"/></svg>
+        위성
+      </button>
+    </div>
+
+    <div class="legend-card" aria-label="범례">
+      <div class="legend-row"><span class="lg restricted"></span>작업·위험 구역</div>
+      <div class="legend-row"><span class="lg open"></span>개방 가능 구역</div>
+      <div class="legend-row"><span class="lg route"></span>보행·관람 동선</div>
+      <div class="legend-row"><span class="lg pin"></span>현장 기록 핀 (1–4)</div>
+      <div class="legend-mode"><i></i><span id="legendMode">평일 작업시간 · 08:00–17:00</span></div>
+    </div>
+
+    <button type="button" class="fit-btn" id="fitBtn" title="전체 구역 보기">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5v-3h3M11 2.5h3v3M14 10.5v3h-3M5 13.5H2v-3"/><circle cx="8" cy="8" r="1.6"/></svg>
+      전체 보기
+    </button>
+  </div>
+
+  <!-- reopen button when collapsed on desktop -->
+  <button type="button" class="reopen-btn" id="panelReopen" aria-label="제어 패널 열기">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+    지도 정보
+  </button>
+
+  <!-- control panel -->
+  <aside class="panel" id="panel" aria-label="지도 제어 패널">
+    <button type="button" class="sheet-handle" id="sheetHandle" aria-label="패널 접기·펼치기"><span></span></button>
+    <div class="panel-scroll">
+
+      <header class="panel-head">
+        <div class="eyebrow"><i></i>KMOU 앵커사업단 · 스마트해양공간 파일럿</div>
+        <h1>영도 봉래동 디지털 해양공간</h1>
+        <p class="sub">수리조선 작업·위험 구역과 시간대별 개방 가능 구역, 보행·관람 동선, 현장 기록 핀을 겹쳐 보는 GIS 파일럿 웹 지도입니다.</p>
+        <button type="button" class="icon-btn" id="panelCollapse" title="패널 접기" aria-label="패널 접기">‹</button>
+      </header>
+
+      <section class="block">
+        <div class="seg" role="tablist" aria-label="시간대 전환">
+          <button type="button" class="seg-btn on" data-mode="weekday" role="tab" aria-selected="true">평일 작업시간<small>08:00 – 17:00</small></button>
+          <button type="button" class="seg-btn" data-mode="weekend" role="tab" aria-selected="false">주말·비작업시간<small>17:00 이후 · 주말</small></button>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-num risk" id="kpiRestricted">3</div><div class="kpi-label">통제·주의</div></div>
+          <div class="kpi"><div class="kpi-num open" id="kpiOpen">1</div><div class="kpi-label">개방 가능</div></div>
+          <div class="kpi"><div class="kpi-num view" id="kpiView">3</div><div class="kpi-label">관람 거점</div></div>
+        </div>
+        <div class="mode-note" id="modeNote">평일 08:00~17:00 수리조선·접안 작업 시간대 기준입니다.</div>
+      </section>
+
+      <section class="block">
+        <div class="block-title">GIS 레이어 <span class="block-hint">눌러서 표시 전환</span></div>
+        <div class="layers" id="layerList">
+          <button type="button" class="layer-row" data-layer="restricted" aria-pressed="true">
+            <span class="swatch sw-restricted"></span>
+            <span class="layer-text"><b>작업·위험 구역</b><small>수리조선·접안 작업 구간</small></span>
+            <span class="layer-count">2</span><span class="switch"></span>
+          </button>
+          <button type="button" class="layer-row" data-layer="open" aria-pressed="true">
+            <span class="swatch sw-open"></span>
+            <span class="layer-text"><b>개방 가능 구역</b><small>물양장 수변 · 문화 거점</small></span>
+            <span class="layer-count">2</span><span class="switch"></span>
+          </button>
+          <button type="button" class="layer-row" data-layer="routes" aria-pressed="true">
+            <span class="swatch sw-routes"></span>
+            <span class="layer-text"><b>보행·관람 동선</b><small>모모스 ↔ 물양장 ↔ 조망점</small></span>
+            <span class="layer-count">2</span><span class="switch"></span>
+          </button>
+          <button type="button" class="layer-row" data-layer="pins" aria-pressed="true">
+            <span class="swatch sw-pins"></span>
+            <span class="layer-text"><b>현장 기록 핀</b><small>현장 조사 입력 예정 (4개소)</small></span>
+            <span class="layer-count">4</span><span class="switch"></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="block-title">거점 바로가기 <span class="block-hint">클릭하면 지도로 이동</span></div>
+        <ol class="spots" id="spotList"></ol>
+      </section>
+
+      <section class="block block-actions">
+        <button type="button" class="primary-btn" id="exportGeo">GeoJSON 내보내기<small>RFC 7946 · QGIS 호환</small></button>
+        <button type="button" class="ghost-btn" id="openInfo">데이터 안내</button>
+      </section>
+      <p class="foot">경계·도로·해안선: © OpenStreetMap contributors (ODbL) 자료를 위성영상과 대조해 편집한 파일럿 시안 · 좌표계 WGS84 (EPSG:4326) · v1.0</p>
+    </div>
+  </aside>
+
+  <!-- info modal -->
+  <div class="modal" id="infoModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+      <h2 id="infoTitle">데이터 안내</h2>
+      <p class="modal-sub">영도 봉래동 디지털 해양공간 파일럿 웹 지도 · v1.0</p>
+      <ul>
+        <li><b>사업</b><span>한국해양대학교 앵커사업단 · 해양 현장문제 해결형 대학원생 연구지원사업 (연구키워드: 스마트해양공간)</span></li>
+        <li><b>주제</b><span>영도 봉래동 물양장·수리조선 해안공간의 시간대별 개방·통제 구역과 보행·관람 동선 시범 지도</span></li>
+        <li><b>좌표계</b><span>WGS84 (EPSG:4326), 소수점 6자리(약 0.1 m) 표기</span></li>
+        <li><b>경계 자료</b><span>© OpenStreetMap contributors (ODbL)의 해안선·도로·산업단지 자료와 위성영상을 대조해 편집한 <b>파일럿 시안</b>입니다. 실제 출입·통제 범위는 현장 확인과 수요기관 협의로 확정합니다.</span></li>
+        <li><b>현장 기록</b><span>사진·메모·정밀 GPS 좌표는 2027년 1월 현장 조사 후 각 핀 카드에 기록됩니다. 지금 보이는 ‘현장 조사 입력 예정’ 영역은 빈 자리표시입니다.</span></li>
+        <li><b>GeoJSON</b><span>내보내기 파일은 RFC 7946 형식(외곽 링 반시계 방향, [경도, 위도] 순)으로 QGIS·ArcGIS 등에서 바로 열 수 있습니다.</span></li>
+        <li><b>배경지도</b><span>도로·지형: OpenStreetMap 표준 타일 · 위성: Esri World Imagery</span></li>
+      </ul>
+      <button type="button" class="modal-close" id="closeInfo">닫기</button>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+if (!window.L) {
+  document.write('<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>');
+}
+</script>
+<script>
+(function () {
+  'use strict';
+  if (!window.L) { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;z-index:9999;font-family:sans-serif;padding:24px;text-align:center">지도 라이브러리(Leaflet)를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.</div>'); return; }
+
+  /* ================= DATA ================= */
+  var LEVELS = {
+    restricted: { color: '#C7362B', fill: '#D5473B', fillOpacity: 0.26, dash: '7 5' },
+    caution:    { color: '#B26A00', fill: '#E08A00', fillOpacity: 0.20, dash: '5 4' },
+    open:       { color: '#0B8C74', fill: '#10A184', fillOpacity: 0.26, dash: null }
+  };
+  function lvClass(level) { return 'lv-' + level; }
+
+  var MODES = {
+    weekday: { label: '평일 작업시간', full: '평일 작업시간 · 08:00–17:00', note: '평일 08:00~17:00 수리조선·접안 작업 시간대 기준입니다.' },
+    weekend: { label: '주말·비작업시간', full: '주말·비작업시간 · 17:00 이후', note: '주말·공휴일과 평일 17:00 이후 비작업 시간대 기준입니다.' }
+  };
+
+  // Polygon rings: [lat, lng]. Coastline / road vertices from OpenStreetMap (ODbL), reviewed on satellite imagery.
+  var ZONES = [
+    {
+      id: 'zone_yd', layer: 'restricted', name: '영도조선(주) 수리조선 구역', shortName: '영도조선 수리조선',
+      areaText: '약 41,800㎡ (4.2ha)',
+      ring: [
+        [35.094216,129.032435],[35.094100,129.031950],[35.093153,129.032102],[35.092418,129.032239],[35.091815,129.032681],[35.091377,129.033029],
+        [35.091208,129.033222],[35.091017,129.033366],[35.090869,129.033455],[35.090710,129.033876],[35.090387,129.034732],[35.090330,129.033780],
+        [35.090140,129.033820],[35.089950,129.033860],[35.089720,129.033900],[35.089583,129.033434],[35.089619,129.033299],[35.090088,129.032955],
+        [35.090727,129.032439],[35.092116,129.031533],[35.092370,129.031389],[35.092785,129.031301],[35.093173,129.031259],[35.093585,129.031393],
+        [35.093940,129.031524],[35.093988,129.031615],[35.094066,129.031762],[35.094112,129.031935],[35.094228,129.032422],[35.094342,129.032995]
+      ],
+      weekday: { level: 'restricted', label: '작업·출입통제', note: '평일 08:00~17:00 선박 수리·중장비 작업 구간입니다. 일반 방문객 출입을 통제하고 대평남로·봉래나루로 외곽 우회 동선을 이용합니다.' },
+      weekend: { level: 'caution', label: '외곽 조망 주의', note: '비작업 시간대에도 작업장 내부 진입은 불가합니다. 해안 안전 펜스 바깥에서 산업유산 조망만 허용하는 방안을 검토합니다.' }
+    },
+    {
+      id: 'zone_ds', layer: 'restricted', name: '대선조선(주) 전면 해안부', shortName: '대선조선 전면 해안부',
+      areaText: '약 31,700㎡ (3.2ha)',
+      ring: [
+        [35.096948,129.044129],[35.096955,129.044162],[35.096953,129.044194],[35.096627,129.045109],[35.096615,129.045187],[35.096618,129.045208],
+        [35.096633,129.045218],[35.096835,129.045301],[35.097091,129.045424],[35.097105,129.045439],[35.097108,129.045473],[35.096669,129.046805],
+        [35.096539,129.047228],[35.096058,129.047014],[35.095600,129.047700],[35.094758,129.048429],[35.094945,129.048123],[35.095659,129.046095],
+        [35.095861,129.045548],[35.096067,129.044967],[35.096176,129.044643],[35.096663,129.044858],[35.096893,129.044150]
+      ],
+      weekday: { level: 'restricted', label: '작업·출입통제', note: '대형 선박 접안·조선 작업 구역입니다. 보행로가 단절되는 구간으로 외곽 도로변 조망만 가능합니다.' },
+      weekend: { level: 'restricted', label: '진입 제한 유지', note: '주말에도 보안·안전상 내부 진입은 불가합니다. 봉래나루로 도로변에서 외곽 조망과 경계 지점 기록만 허용하는 방안을 검토합니다.' }
+    },
+    {
+      id: 'zone_mul', layer: 'open', name: '봉래동 물양장 수변 구역', shortName: '봉래동 물양장 수변',
+      areaText: '약 5,900㎡ (0.6ha)',
+      ring: [
+        [35.094907,129.039086],[35.094785,129.038867],[35.093425,129.038614],[35.093408,129.038333],[35.093571,129.037748],[35.094798,129.037312],
+        [35.094874,129.037496],[35.093705,129.037888],[35.093688,129.037908],[35.093540,129.038337],[35.093535,129.038377],[35.093570,129.038444],
+        [35.093585,129.038459],[35.094769,129.038697],[35.094797,129.038727],[35.094821,129.038764],[35.094851,129.038818]
+      ],
+      weekday: { level: 'caution', label: '조건부 개방', note: '하역·작업 차량이 이동하는 시간대입니다. 지정 보행 구간 중심으로 제한적 이용을 권장합니다.' },
+      weekend: { level: 'open', label: '전면 개방 후보', note: '주말·비작업 시간대 소규모 야외 전시, 답사 집결, 팝업 축제 활용을 검토할 수 있는 핵심 수변 공간입니다.' }
+    },
+    {
+      id: 'zone_cul', layer: 'open', name: '봉래나루로 문화 거점 (모모스 영도 일대)', shortName: '봉래나루로 문화 거점',
+      areaText: '약 30,700㎡ (3.1ha)',
+      ring: [
+        [35.096248,129.042072],[35.096453,129.042732],[35.096893,129.044150],[35.096067,129.044967],[35.095115,129.044459],[35.095569,129.043299],[35.095350,129.042545]
+      ],
+      weekday: { level: 'open', label: '상시 연계 거점', note: '평일 방문객 유입이 활발한 기존 문화·상업 거점입니다. 물양장으로 이어지는 안전 동선의 출발점입니다.' },
+      weekend: { level: 'open', label: '축제 집결 거점', note: '주말 유동 인구가 집중되는 거점으로, 물양장 개방 구간과 연결한 도보 관람 프로그램의 기점입니다.' }
+    }
+  ];
+
+  // Walking routes: [lat, lng] following 봉래나루로 / 대평남로 / 태종로 centre lines (OSM).
+  var ROUTES = [
+    {
+      id: 'route_water', name: '수변 관람 동선 (모모스 ↔ 물양장)', lengthText: '약 950m',
+      coords: [
+        [35.096120,129.042549],[35.096248,129.042072],[35.095820,129.040695],[35.095568,129.040023],[35.095289,129.039681],[35.095187,129.039522],
+        [35.094907,129.039086],[35.094785,129.038867],[35.093425,129.038614],[35.093422,129.037884],[35.093571,129.037748],[35.094798,129.037312],
+        [35.094665,129.036746],[35.094587,129.036788],[35.094287,129.036907],[35.093956,129.037018],[35.093552,129.037175]
+      ],
+      weekday: { label: '외곽 우회 동선' },
+      weekend: { label: '수변 연계 관람 동선' }
+    },
+    {
+      id: 'route_shipyard', name: '대선조선 조망 우회 동선 (모모스 ↔ 대선조선)', lengthText: '약 620m',
+      coords: [
+        [35.096248,129.042072],[35.096453,129.042732],[35.096893,129.044150],[35.096663,129.044858],[35.096176,129.044643],[35.096067,129.044967],
+        [35.095861,129.045548],[35.095659,129.046095],[35.095322,129.047053],[35.094884,129.046829]
+      ],
+      weekday: { label: '도로변 조망 우회 동선' },
+      weekend: { label: '야간·주말 조망 동선' }
+    }
+  ];
+
+  // Field record pins (4 spots, verified coordinates).
+  var SPOTS = [
+    {
+      id: 'spot_yd', num: 1, zoneId: 'zone_yd', lat: 35.091673, lng: 129.032705,
+      name: '영도조선(주) 수리조선 일대', addr: '부산광역시 영도구 봉래동 수리조선 구역',
+      zoneLabel: '영도조선 수리조선 구역', tags: ['수리조선', '차량·중장비', '출입통제'],
+      weekday: { level: 'restricted', label: '작업·출입통제', view: false, note: '평일 08:00~17:00 선박 수리·중장비 작업 구간입니다. 일반 방문객 출입을 통제하고 대평남로·봉래나루로 외곽 우회 동선을 이용합니다.' },
+      weekend: { level: 'caution', label: '외곽 조망 주의', view: true, note: '비작업 시간대에도 작업장 내부 진입은 불가합니다. 해안 안전 펜스 바깥에서 산업유산 조망만 허용하는 방안을 검토합니다.' }
+    },
+    {
+      id: 'spot_mul', num: 2, zoneId: 'zone_mul', lat: 35.093422, lng: 129.037884,
+      name: '봉래동 물양장 수변 구간', addr: '부산광역시 영도구 봉래나루로 42',
+      zoneLabel: '봉래동 물양장 수변 구역', tags: ['물양장', '어선 계류', '수변 공간'],
+      weekday: { level: 'caution', label: '조건부 개방', view: true, note: '하역·작업 차량이 이동하는 시간대입니다. 지정 보행 구간 중심으로 제한적 이용을 권장합니다.' },
+      weekend: { level: 'open', label: '전면 개방 후보', view: true, note: '주말·비작업 시간대 소규모 야외 전시, 답사 집결, 팝업 축제 활용을 검토할 수 있는 핵심 수변 공간입니다.' }
+    },
+    {
+      id: 'spot_cul', num: 3, zoneId: 'zone_cul', lat: 35.096120, lng: 129.042549,
+      name: '봉래나루로 문화 거점 (모모스 영도 일대)', addr: '부산광역시 영도구 봉래나루로 160',
+      zoneLabel: '봉래나루로 문화 거점', tags: ['문화 거점', '카페·상업', '집결지'],
+      weekday: { level: 'open', label: '상시 연계 거점', view: true, note: '평일 방문객 유입이 활발한 기존 문화·상업 거점입니다. 물양장으로 이어지는 안전 동선의 출발점입니다.' },
+      weekend: { level: 'open', label: '축제 집결 거점', view: true, note: '주말 유동 인구가 집중되는 거점으로, 물양장 개방 구간과 연결한 도보 관람 프로그램의 기점입니다.' }
+    },
+    {
+      id: 'spot_ds', num: 4, zoneId: 'zone_ds', lat: 35.094884, lng: 129.046829,
+      name: '대선조선(주) 전면 해안부', addr: '부산광역시 영도구 봉래동4가 12-2',
+      zoneLabel: '대선조선 전면 해안부', tags: ['조선소', '대형 선박 접안', '경계 지점'],
+      weekday: { level: 'restricted', label: '작업·출입통제', view: true, note: '대형 선박 접안·조선 작업 구역입니다. 보행로가 단절되는 구간으로 외곽 도로변 조망만 가능합니다.' },
+      weekend: { level: 'restricted', label: '진입 제한 유지', view: true, note: '주말에도 보안·안전상 내부 진입은 불가합니다. 봉래나루로 도로변에서 외곽 조망과 경계 지점 기록만 허용하는 방안을 검토합니다.' }
+    }
+  ];
+
+  var state = { mode: 'weekday', base: 'street', layers: { restricted: true, open: true, routes: true, pins: true } };
+  var openSpotId = null;
+
+  /* ================= MAP ================= */
+  var map = L.map('map', {
+    zoomControl: false, attributionControl: true, minZoom: 13, maxZoom: 19,
+    center: [35.0936, 129.0395], zoom: 16, zoomSnap: 0.25, wheelPxPerZoomLevel: 90
+  });
+  map.attributionControl.setPrefix('<span class="attr-prefix">KMOU 앵커사업단 · 영도 봉래동 GIS 파일럿</span>');
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  L.control.scale({ position: 'bottomleft', imperial: false, maxWidth: 150 }).addTo(map);
+
+  var baseLayers = {
+    street: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+    }),
+    satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'
+    })
+  };
+  baseLayers.street.addTo(map);
+
+  // layer groups
+  var groups = {
+    restricted: L.layerGroup().addTo(map),
+    open: L.layerGroup().addTo(map),
+    routes: L.layerGroup().addTo(map),
+    pins: L.layerGroup().addTo(map)
+  };
+
+  /* ---------- zones ---------- */
+  var zonePolys = {};
+  function zoneStyle(z) {
+    var st = z[state.mode], Ls = LEVELS[st.level];
+    return {
+      color: Ls.color, weight: 2, opacity: 0.95, fillColor: Ls.fill, fillOpacity: Ls.fillOpacity,
+      dashArray: Ls.dash, lineJoin: 'round', lineCap: 'round'
+    };
+  }
+  function zoneTooltipHtml(z) {
+    var st = z[state.mode];
+    return z.name + '<small>' + st.label + ' · ' + z.areaText + '</small>';
+  }
+  function zonePopupHtml(z) {
+    var st = z[state.mode];
+    return '<div class="pop pop-zone">' +
+      '<span class="pop-chip ' + lvClass(st.level) + '">' + st.label + '</span>' +
+      '<h3>' + z.name + '</h3>' +
+      '<p>' + st.note + '</p>' +
+      '<div class="pop-area">면적 ' + z.areaText + '</div>' +
+      '</div>';
+  }
+  ZONES.forEach(function (z) {
+    var poly = L.polygon(z.ring, zoneStyle(z));
+    poly.bindTooltip(zoneTooltipHtml(z), { sticky: true, className: 'bn-tip', direction: 'top', offset: [0, -4] });
+    poly.bindPopup(zonePopupHtml(z), { className: 'bn-popup', maxWidth: 300, minWidth: 250 });
+    poly.on('mouseover', function () {
+      var Ls = LEVELS[z[state.mode].level];
+      poly.setStyle({ weight: 3.2, fillOpacity: Math.min(Ls.fillOpacity + 0.09, 0.5) });
+    });
+    poly.on('mouseout', function () { poly.setStyle(zoneStyle(z)); });
+    poly.addTo(groups[z.layer]);
+    zonePolys[z.id] = poly;
+  });
+
+  /* ---------- routes ---------- */
+  var routeRefs = [];
+  var ROUTE_MODE_STYLE = {
+    weekday: { dash: '8 7', weight: 3.0, opacity: 0.85, casing: 8, casingOpacity: 0.12, flow: true },
+    weekend: { dash: null, weight: 4.2, opacity: 1.0, casing: 11, casingOpacity: 0.22, flow: false }
+  };
+  function haversine(a, b) {
+    var R = 6371008.8, p1 = a[0] * Math.PI / 180, p2 = b[0] * Math.PI / 180;
+    var dp = p2 - p1, dl = (b[1] - a[1]) * Math.PI / 180;
+    var h = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function bearing(a, b) {
+    var p1 = a[0] * Math.PI / 180, p2 = b[0] * Math.PI / 180, dl = (b[1] - a[1]) * Math.PI / 180;
+    var y = Math.sin(dl) * Math.cos(p2);
+    var x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+  function pointAt(coords, targetM) {
+    var acc = 0;
+    for (var i = 0; i < coords.length - 1; i++) {
+      var d = haversine(coords[i], coords[i + 1]);
+      if (acc + d >= targetM) {
+        var t = d === 0 ? 0 : (targetM - acc) / d;
+        return {
+          latlng: [coords[i][0] + (coords[i + 1][0] - coords[i][0]) * t, coords[i][1] + (coords[i + 1][1] - coords[i][1]) * t],
+          bearing: bearing(coords[i], coords[i + 1])
+        };
+      }
+      acc += d;
+    }
+    var n = coords.length;
+    return { latlng: coords[n - 1], bearing: bearing(coords[n - 2], coords[n - 1]) };
+  }
+  function arrowIcon(deg) {
+    return L.divIcon({
+      className: 'arrow-wrap', iconSize: [16, 16], iconAnchor: [8, 8],
+      html: '<div class="bn-arrow"><svg width="14" height="14" viewBox="0 0 16 16" style="transform:rotate(' + (deg - 90).toFixed(1) + 'deg)"><path d="M3.5 2.5 L12 8 L3.5 13.5" fill="none" stroke="#1F6FB2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
+    });
+  }
+  ROUTES.forEach(function (r) {
+    var total = 0;
+    for (var i = 0; i < r.coords.length - 1; i++) total += haversine(r.coords[i], r.coords[i + 1]);
+    var casing = L.polyline(r.coords, { color: '#1F6FB2', weight: 9, opacity: 0.14, lineCap: 'round', lineJoin: 'round', interactive: false });
+    var main = L.polyline(r.coords, { color: '#1F6FB2', weight: 3, opacity: 0.85, lineCap: 'round', lineJoin: 'round', className: 'route-line', dashArray: '8 7' });
+    main.bindTooltip(r.name + '<small>' + r[state.mode].label + ' · ' + r.lengthText + '</small>', { sticky: true, className: 'bn-tip' });
+    casing.addTo(groups.routes); main.addTo(groups.routes);
+    // direction arrows along the path
+    var arrows = [];
+    var count = Math.max(2, Math.round(total / 230));
+    for (var k = 1; k <= count; k++) {
+      var p = pointAt(r.coords, total * k / (count + 1));
+      var m = L.marker(p.latlng, { icon: arrowIcon(p.bearing), interactive: false, keyboard: false });
+      m.addTo(groups.routes); arrows.push(m);
+    }
+    routeRefs.push({ route: r, casing: casing, main: main, arrows: arrows, total: total });
+  });
+  function styleRoutes() {
+    var s = ROUTE_MODE_STYLE[state.mode];
+    routeRefs.forEach(function (ref) {
+      ref.casing.setStyle({ weight: s.casing, opacity: s.casingOpacity });
+      ref.main.setStyle({ weight: s.weight, opacity: s.opacity, dashArray: s.dash });
+      var el = ref.main.getElement();
+      if (el) el.classList.toggle('route-flow', !!s.flow);
+      ref.main.setTooltipContent(ref.route.name + '<small>' + ref.route[state.mode].label + ' · ' + ref.route.lengthText + '</small>');
+    });
+  }
+
+  /* ---------- pins ---------- */
+  var markers = {};
+  function pinIcon(spot) {
+    var st = spot[state.mode];
+    return L.divIcon({
+      className: 'pin-wrap', iconSize: [36, 45], iconAnchor: [18, 45], popupAnchor: [0, -43], tooltipAnchor: [0, -42],
+      html: '<div class="pin ' + lvClass(st.level) + '" data-spot="' + spot.id + '">' +
+        '<span class="pin-pulse"></span>' +
+        '<svg viewBox="0 0 40 50" width="36" height="45" aria-hidden="true"><path d="M20 2C10.6 2 3 9.6 3 19c0 12.6 17 28.5 17 28.5S37 31.6 37 19C37 9.6 29.4 2 20 2Z" fill="currentColor" stroke="#fff" stroke-width="2.5"/></svg>' +
+        '<span class="pin-num">' + spot.num + '</span></div>'
+    });
+  }
+  function pinPopupHtml(spot) {
+    var st = spot[state.mode];
+    var other = state.mode === 'weekday' ? 'weekend' : 'weekday';
+    var so = spot[other];
+    var gmap = 'https://www.google.com/maps/search/?api=1&query=' + spot.lat.toFixed(6) + ',' + spot.lng.toFixed(6);
+    return '<div class="pop">' +
+      '<div class="pop-head">' +
+        '<span class="pop-num ' + lvClass(st.level) + '">' + spot.num + '</span>' +
+        '<div><span class="pop-chip ' + lvClass(st.level) + '">' + st.label + '</span>' +
+        '<h3>' + spot.name + '</h3></div>' +
+      '</div>' +
+      '<div class="pop-addr"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 14.5s4.5-4.2 4.5-7.8A4.5 4.5 0 0 0 3.5 6.7c0 3.6 4.5 7.8 4.5 7.8z"/><circle cx="8" cy="6.7" r="1.6"/></svg><span>' + spot.addr + '</span></div>' +
+      '<div class="pop-notes">' +
+        '<div class="pop-note' + (state.mode === 'weekday' ? ' active' : '') + '"><div class="pop-note-k"><span>평일 작업시간 08:00–17:00</span>' + (state.mode === 'weekday' ? '<em>현재</em>' : '') + '</div><p>' + spot.weekday.note + '</p></div>' +
+        '<div class="pop-note' + (state.mode === 'weekend' ? ' active' : '') + '"><div class="pop-note-k"><span>주말·비작업시간</span>' + (state.mode === 'weekend' ? '<em>현재</em>' : '') + '</div><p>' + spot.weekend.note + '</p></div>' +
+      '</div>' +
+      '<div class="pop-meta">' +
+        '<div><span>좌표</span><code>' + spot.lat.toFixed(6) + ', ' + spot.lng.toFixed(6) + '</code></div>' +
+        '<div><span>구역</span><span style="flex:1;color:#34475a">' + spot.zoneLabel + '</span></div>' +
+      '</div>' +
+      '<div class="pop-tags">' + spot.tags.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div>' +
+      '<div class="pop-placeholder">' +
+        '<div class="ph-title"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5.5h2.5L5.5 4h5l1 1.5H14v7H2z"/><circle cx="8" cy="8.7" r="2.2"/></svg>현장 조사 입력 예정</div>' +
+        '<p>사진·메모·정밀 GPS 좌표는 2027년 1월 현장 조사 후 이 카드에 기록됩니다.</p>' +
+        '<div class="ph-chips"><span>사진 —</span><span>메모 —</span><span>정밀 GPS —</span></div>' +
+      '</div>' +
+      '<div class="pop-foot">' +
+        '<a class="pop-link" href="' + gmap + '" target="_blank" rel="noopener">구글 지도에서 열기 ↗</a>' +
+        '<button type="button" class="pop-copy" data-copy="' + spot.lat.toFixed(6) + ', ' + spot.lng.toFixed(6) + '">좌표 복사</button>' +
+      '</div>' +
+    '</div>';
+  }
+  SPOTS.forEach(function (spot) {
+    var mk = L.marker([spot.lat, spot.lng], { icon: pinIcon(spot), title: spot.name, riseOnHover: true, zIndexOffset: 500 });
+    mk.bindTooltip(spot.name + '<small>' + spot[state.mode].label + '</small>', { className: 'bn-tip', direction: 'top', offset: [0, -44] });
+    mk.bindPopup(pinPopupHtml(spot), { className: 'bn-popup', maxWidth: 320, minWidth: 304, offset: [0, 0] });
+    mk.on('popupopen', function () {
+      openSpotId = spot.id;
+      var el = mk.getElement();
+      if (el) { var pin = el.querySelector('.pin'); if (pin) pin.classList.add('active'); }
+      highlightSpot(spot.id);
+    });
+    mk.on('popupclose', function () {
+      if (openSpotId === spot.id) openSpotId = null;
+      var el = mk.getElement();
+      if (el) { var pin = el.querySelector('.pin'); if (pin) pin.classList.remove('active'); }
+      highlightSpot(null);
+    });
+    mk.addTo(groups.pins);
+    markers[spot.id] = mk;
+  });
+
+  /* ================= UI ================= */
+  var panel = document.getElementById('panel');
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2800);
+  }
+  function isMobile() { return window.matchMedia('(max-width: 768px)').matches; }
+
+  function kpis(mode) {
+    var lv = ZONES.map(function (z) { return z[mode].level; });
+    return {
+      restricted: lv.filter(function (l) { return l === 'restricted' || l === 'caution'; }).length,
+      open: lv.filter(function (l) { return l === 'open'; }).length,
+      view: SPOTS.filter(function (s) { return s[mode].view; }).length
+    };
+  }
+  function setKpi(id, val) {
+    var el = document.getElementById(id);
+    if (el.textContent !== String(val)) {
+      el.textContent = String(val);
+      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    }
+  }
+  function renderSpotList() {
+    var ol = document.getElementById('spotList');
+    ol.innerHTML = SPOTS.map(function (s) {
+      var st = s[state.mode];
+      return '<li><button type="button" class="spot-btn' + (openSpotId === s.id ? ' active' : '') + '" data-spot="' + s.id + '">' +
+        '<span class="spot-num ' + lvClass(st.level) + '">' + s.num + '</span>' +
+        '<span class="spot-text"><span class="spot-name">' + s.name + '</span><span class="spot-addr">' + s.addr + '</span></span>' +
+        '<span class="spot-badge ' + lvClass(st.level) + '">' + st.label + '</span>' +
+      '</button></li>';
+    }).join('');
+  }
+  function highlightSpot(id) {
+    document.querySelectorAll('.spot-btn').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-spot') === id);
+    });
+    Object.keys(markers).forEach(function (k) {
+      var el = markers[k].getElement();
+      if (!el) return;
+      var pin = el.querySelector('.pin');
+      if (pin) pin.classList.toggle('active', k === id);
+    });
+  }
+  function applyMode() {
+    // tab states
+    document.querySelectorAll('[data-mode]').forEach(function (b) {
+      var on = b.getAttribute('data-mode') === state.mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    // zones
+    ZONES.forEach(function (z) {
+      var p = zonePolys[z.id];
+      p.setStyle(zoneStyle(z));
+      p.setTooltipContent(zoneTooltipHtml(z));
+      p.setPopupContent(zonePopupHtml(z));
+    });
+    // routes
+    styleRoutes();
+    // pins
+    SPOTS.forEach(function (s) {
+      markers[s.id].setIcon(pinIcon(s));
+      markers[s.id].setTooltipContent(s.name + '<small>' + s[state.mode].label + '</small>');
+      markers[s.id].setPopupContent(pinPopupHtml(s));
+      if (openSpotId === s.id) {
+        var el = markers[s.id].getElement();
+        if (el) { var pin = el.querySelector('.pin'); if (pin) pin.classList.add('active'); }
+      }
+    });
+    // KPIs, note, legend
+    var k = kpis(state.mode);
+    setKpi('kpiRestricted', k.restricted);
+    setKpi('kpiOpen', k.open);
+    setKpi('kpiView', k.view);
+    document.getElementById('modeNote').textContent = MODES[state.mode].note;
+    document.getElementById('legendMode').textContent = MODES[state.mode].full;
+    renderSpotList();
+  }
+
+  // mode buttons
+  document.querySelectorAll('[data-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.mode = btn.getAttribute('data-mode');
+      applyMode();
+    });
+  });
+
+  // basemap buttons
+  document.querySelectorAll('[data-base]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-base');
+      if (key === state.base) return;
+      Object.keys(baseLayers).forEach(function (k) { map.removeLayer(baseLayers[k]); });
+      baseLayers[key].addTo(map);
+      state.base = key;
+      document.querySelectorAll('[data-base]').forEach(function (b) {
+        var on = b.getAttribute('data-base') === key;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    });
+  });
+
+  // layer toggles
+  document.querySelectorAll('.layer-row').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-layer');
+      state.layers[key] = !state.layers[key];
+      btn.setAttribute('aria-pressed', state.layers[key] ? 'true' : 'false');
+      if (state.layers[key]) { groups[key].addTo(map); } else { map.removeLayer(groups[key]); }
+    });
+  });
+
+  // spot quick list
+  document.getElementById('spotList').addEventListener('click', function (e) {
+    var btn = e.target.closest('.spot-btn');
+    if (!btn) return;
+    focusSpot(btn.getAttribute('data-spot'));
+  });
+
+  function focusSpot(id) {
+    var spot = SPOTS.filter(function (s) { return s.id === id; })[0];
+    if (!spot) return;
+    if (isMobile()) panel.classList.remove('sheet-open');
+    else { panel.classList.remove('collapsed'); document.getElementById('app').classList.remove('panel-collapsed'); }
+    var targetZoom = Math.max(map.getZoom(), 17);
+    map.flyTo([spot.lat, spot.lng], targetZoom, { duration: 0.85, easeLinearity: 0.25 });
+    map.once('moveend', function () {
+      markers[spot.id].openPopup();
+    });
+  }
+
+  // fit all
+  function fitAll(animate) {
+    var b = L.latLngBounds([[35.0889, 129.0310], [35.0972, 129.0494]]);
+    var padTopLeft = isMobile() ? [16, 66] : [404, 66];
+    var padBottomRight = isMobile() ? [16, 190] : [36, 36];
+    map.fitBounds(b, { paddingTopLeft: padTopLeft, paddingBottomRight: padBottomRight, animate: !!animate, duration: 0.6 });
+  }
+  document.getElementById('fitBtn').addEventListener('click', function () { fitAll(true); });
+
+  // panel collapse (desktop) & sheet (mobile)
+  document.getElementById('panelCollapse').addEventListener('click', function () {
+    panel.classList.add('collapsed');
+    document.getElementById('app').classList.add('panel-collapsed');
+  });
+  document.getElementById('panelReopen').addEventListener('click', function () {
+    panel.classList.remove('collapsed');
+    document.getElementById('app').classList.remove('panel-collapsed');
+  });
+  document.getElementById('sheetHandle').addEventListener('click', function () {
+    panel.classList.toggle('sheet-open');
+  });
+
+  // info modal
+  var infoModal = document.getElementById('infoModal');
+  document.getElementById('openInfo').addEventListener('click', function () { infoModal.hidden = false; });
+  document.getElementById('closeInfo').addEventListener('click', function () { infoModal.hidden = true; });
+  infoModal.addEventListener('click', function (e) { if (e.target === infoModal) infoModal.hidden = true; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') infoModal.hidden = true; });
+
+  // copy coordinate button inside popups
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.pop-copy');
+    if (!btn) return;
+    var text = btn.getAttribute('data-copy');
+    var done = function () { btn.textContent = '복사됨'; toast('좌표를 복사했습니다 · ' + text); setTimeout(function () { btn.textContent = '좌표 복사'; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (err) {}
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- GeoJSON (RFC 7946) ---------- */
+  function signedArea(ring) {
+    var s = 0;
+    for (var i = 0; i < ring.length; i++) {
+      var a = ring[i], b = ring[(i + 1) % ring.length];
+      s += a[0] * b[1] - b[0] * a[1];
+    }
+    return s;
+  }
+  function ringToGeoJSON(latLngs) {
+    var ring = latLngs.map(function (p) { return [Number(p[1].toFixed(6)), Number(p[0].toFixed(6))]; });
+    if (signedArea(ring) < 0) ring.reverse();          // exterior ring: counter-clockwise
+    ring.push([ring[0][0], ring[0][1]]);                // closed ring
+    return ring;
+  }
+  function buildGeoJSON() {
+    var features = [];
+    ZONES.forEach(function (z) {
+      features.push({
+        type: 'Feature', id: z.id,
+        properties: {
+          id: z.id, kind: 'zone', layer: z.layer === 'restricted' ? 'work_risk' : 'open_zone',
+          name: z.name, area: z.areaText,
+          weekday_level: z.weekday.level, weekday_status: z.weekday.label, weekday_note: z.weekday.note,
+          weekend_level: z.weekend.level, weekend_status: z.weekend.label, weekend_note: z.weekend.note,
+          source: 'OpenStreetMap (ODbL) coastline/roads/industrial area, reviewed on satellite imagery; pilot boundary'
+        },
+        geometry: { type: 'Polygon', coordinates: [ringToGeoJSON(z.ring)] }
+      });
+    });
+    ROUTES.forEach(function (r) {
+      features.push({
+        type: 'Feature', id: r.id,
+        properties: {
+          id: r.id, kind: 'walking_route', name: r.name, length: r.lengthText,
+          weekday_status: r.weekday.label, weekend_status: r.weekend.label,
+          source: 'OpenStreetMap (ODbL) road centre lines; pilot walking route'
+        },
+        geometry: { type: 'LineString', coordinates: r.coords.map(function (p) { return [Number(p[1].toFixed(6)), Number(p[0].toFixed(6))]; }) }
+      });
+    });
+    SPOTS.forEach(function (s) {
+      features.push({
+        type: 'Feature', id: s.id,
+        properties: {
+          id: s.id, kind: 'field_record_pin', num: s.num, name: s.name, address: s.addr, zone: s.zoneLabel, tags: s.tags,
+          weekday_level: s.weekday.level, weekday_status: s.weekday.label, weekday_note: s.weekday.note,
+          weekend_level: s.weekend.level, weekend_status: s.weekend.label, weekend_note: s.weekend.note,
+          field_record: 'pending (2027-01 field survey)'
+        },
+        geometry: { type: 'Point', coordinates: [Number(s.lng.toFixed(6)), Number(s.lat.toFixed(6))] }
+      });
+    });
+    return {
+      type: 'FeatureCollection',
+      name: 'yeongdo_bongnae_dong_digital_maritime_space_pilot',
+      description: '영도 봉래동 디지털 해양공간 파일럿 GIS (한국해양대 앵커사업단 · 스마트해양공간) — WGS84',
+      features: features
+    };
+  }
+  document.getElementById('exportGeo').addEventListener('click', function () {
+    var fc = buildGeoJSON();
+    var blob = new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'yeongdo_bongnae_dong_gis_pilot.geojson';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('GeoJSON을 내려받았습니다 · 피처 ' + fc.features.length + '개 (구역 4 · 동선 2 · 핀 4)');
+  });
+  // expose for verification/tests
+  window.__pilot = { buildGeoJSON: buildGeoJSON, map: map, state: state, applyMode: applyMode, focusSpot: focusSpot, fitAll: fitAll };
+
+  /* ---------- boot ---------- */
+  fitAll(false);
+  applyMode();
+  if (isMobile()) panel.classList.remove('sheet-open');
+
+  map.on('popupopen', function () { /* handled per marker */ });
+  window.addEventListener('resize', function () {
+    if (!isMobile()) panel.classList.remove('sheet-open');
+  });
+})();
+</script>
+</body>
+</html>
