@@ -241,6 +241,16 @@ h1{margin:9px 0 5px; font-size:21px; line-height:1.24; font-weight:800; letter-s
 .fit-btn:hover{background:#fff}
 .fit-btn svg{width:14px; height:14px}
 
+/* ---------- Notice banner (tentative disclaimer) ---------- */
+.notice-bar{
+  position:absolute; z-index:1040; top:16px; left:408px; max-width:calc(100% - 408px - 236px);
+  display:flex; align-items:center; gap:8px;
+  background:rgba(255,246,214,.97); border:1.5px solid #D9A21B; color:#5B4300;
+  font-size:13px; font-weight:700; line-height:1.35; padding:9px 14px; border-radius:12px;
+  box-shadow:0 10px 26px rgba(8,28,50,.18);
+}
+.notice-bar svg{flex:0 0 16px; width:16px; height:16px}
+
 /* ---------- Pins ---------- */
 .pin-wrap{background:none !important; border:0 !important}
 .pin{position:relative; width:36px; height:45px; filter:drop-shadow(0 6px 8px rgba(8,25,45,.38)); transform-origin:50% 100%; transition:transform .16s ease}
@@ -367,6 +377,7 @@ h1{margin:9px 0 5px; font-size:21px; line-height:1.24; font-weight:800; letter-s
   .block:first-of-type{margin-top:12px}
   .chrome{top:10px; right:10px; gap:8px}
   .legend-card{display:none}
+  .notice-bar{left:10px; right:10px; top:52px; max-width:none; font-size:11px; padding:7px 10px; gap:6px; border-radius:10px}
   .basemap-seg .seg-btn{padding:6px 10px; font-size:11.5px}
   .leaflet-bottom.leaflet-left{bottom:150px; left:4px}
   .leaflet-bottom.leaflet-right{bottom:150px}
@@ -385,6 +396,11 @@ h1{margin:9px 0 5px; font-size:21px; line-height:1.24; font-weight:800; letter-s
 
   <div id="map" aria-label="영도 봉래동 디지털 해양공간 GIS 지도"></div>
 
+  <div class="notice-bar" id="noticeBar" role="note" aria-label="잠정 시안 안내">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 15 14H1z"/><path d="M8 6.2v4"/><circle cx="8" cy="11.6" r=".6" fill="currentColor" stroke="none"/></svg>
+    <span>본 지도는 공개 자료로 만든 잠정 시안이며, 평일·주말 구분은 가정 조건입니다. 실제 출입 허가나 안전 기준이 아닙니다.</span>
+  </div>
+
   <!-- top-right map chrome -->
   <div class="chrome" id="chrome">
     <div class="basemap-seg" role="tablist" aria-label="배경지도 전환">
@@ -399,8 +415,8 @@ h1{margin:9px 0 5px; font-size:21px; line-height:1.24; font-weight:800; letter-s
     </div>
 
     <div class="legend-card" aria-label="범례">
-      <div class="legend-row"><span class="lg restricted"></span>작업·위험 구역</div>
-      <div class="legend-row"><span class="lg open"></span>개방 가능 구역</div>
+      <div class="legend-row"><span class="lg restricted"></span>작업·접근 제한 검토구역(잠정)</div>
+      <div class="legend-row"><span class="lg open"></span>문화 활용 가능성 검토구역(잠정)</div>
       <div class="legend-row"><span class="lg route"></span>보행·관람 동선</div>
       <div class="legend-row"><span class="lg pin"></span>현장 기록 핀 (1–4)</div>
       <div class="legend-mode"><i></i><span id="legendMode">평일 작업시간 · 08:00–17:00</span></div>
@@ -426,7 +442,7 @@ h1{margin:9px 0 5px; font-size:21px; line-height:1.24; font-weight:800; letter-s
       <header class="panel-head">
         <div class="eyebrow"><i></i>KMOU 앵커사업단 · 스마트해양공간 파일럿</div>
         <h1>영도 봉래동 디지털 해양공간</h1>
-        <p class="sub">수리조선 작업·위험 구역과 시간대별 개방 가능 구역, 보행·관람 동선, 현장 기록 핀을 겹쳐 보는 GIS 파일럿 웹 지도입니다.</p>
+        <p class="sub">수리조선 작업·접근 제한 검토구역(잠정)과 시간대별 문화 활용 가능성 검토구역(잠정), 보행·관람 동선, 현장 기록 핀을 겹쳐 보는 GIS 파일럿 웹 지도입니다.</p>
         <button type="button" class="icon-btn" id="panelCollapse" title="패널 접기" aria-label="패널 접기">‹</button>
       </header>
 
@@ -436,8 +452,8 @@ h1{margin:9px 0 5px; font-size:21px; line-height:1.24; font-weight:800; letter-s
           <button type="button" class="seg-btn" data-mode="weekend" role="tab" aria-selected="false">주말·비작업시간<small>17:00 이후 · 주말</small></button>
         </div>
         <div class="kpis">
-          <div class="kpi"><div class="kpi-num risk" id="kpiRestricted">3</div><div class="kpi-label">통제·주의</div></div>
-          <div class="kpi"><div class="kpi-num open" id="kpiOpen">1</div><div class="kpi-label">개방 가능</div></div>
+          <div class="kpi"><div class="kpi-num risk" id="kpiRestricted">3</div><div class="kpi-label">제한·조건부 검토</div></div>
+          <div class="kpi"><div class="kpi-num open" id="kpiOpen">1</div><div class="kpi-label">활용 검토</div></div>
           <div class="kpi"><div class="kpi-num view" id="kpiView">3</div><div class="kpi-label">관람 거점</div></div>
         </div>
         <div class="mode-note" id="modeNote">평일 08:00~17:00 수리조선·접안 작업 시간대 기준입니다.</div>
@@ -448,12 +464,12 @@ h1{margin:9px 0 5px; font-size:21px; line-height:1.24; font-weight:800; letter-s
         <div class="layers" id="layerList">
           <button type="button" class="layer-row" data-layer="restricted" aria-pressed="true">
             <span class="swatch sw-restricted"></span>
-            <span class="layer-text"><b>작업·위험 구역</b><small>수리조선·접안 작업 구간</small></span>
+            <span class="layer-text"><b>작업·접근 제한 검토구역(잠정)</b><small>수리조선·접안 작업 구간</small></span>
             <span class="layer-count">2</span><span class="switch"></span>
           </button>
           <button type="button" class="layer-row" data-layer="open" aria-pressed="true">
             <span class="swatch sw-open"></span>
-            <span class="layer-text"><b>개방 가능 구역</b><small>물양장 수변 · 문화 거점</small></span>
+            <span class="layer-text"><b>문화 활용 가능성 검토구역(잠정)</b><small>물양장 수변 · 문화 거점</small></span>
             <span class="layer-count">2</span><span class="switch"></span>
           </button>
           <button type="button" class="layer-row" data-layer="routes" aria-pressed="true">
@@ -489,9 +505,9 @@ h1{margin:9px 0 5px; font-size:21px; line-height:1.24; font-weight:800; letter-s
       <p class="modal-sub">영도 봉래동 디지털 해양공간 파일럿 웹 지도 · v1.0</p>
       <ul>
         <li><b>사업</b><span>한국해양대학교 앵커사업단 · 해양 현장문제 해결형 대학원생 연구지원사업 (연구키워드: 스마트해양공간)</span></li>
-        <li><b>주제</b><span>영도 봉래동 물양장·수리조선 해안공간의 시간대별 개방·통제 구역과 보행·관람 동선 시범 지도</span></li>
+        <li><b>주제</b><span>영도 봉래동 물양장·수리조선 해안공간의 시간대별 접근 제한·문화 활용 검토 구역과 보행·관람 동선 시범 지도</span></li>
         <li><b>좌표계</b><span>WGS84 (EPSG:4326), 소수점 6자리(약 0.1 m) 표기</span></li>
-        <li><b>경계 자료</b><span>© OpenStreetMap contributors (ODbL)의 해안선·도로·산업단지 자료와 위성영상을 대조해 편집한 <b>파일럿 시안</b>입니다. 실제 출입·통제 범위는 현장 확인과 수요기관 협의로 확정합니다.</span></li>
+        <li><b>경계 자료</b><span>© OpenStreetMap contributors (ODbL)의 해안선·도로·산업단지 자료와 위성영상을 대조해 편집한 <b>파일럿 시안</b>입니다. 실제 출입 제한 범위는 현장 확인과 수요기관 협의로 정합니다.</span></li>
         <li><b>현장 기록</b><span>사진·메모·정밀 GPS 좌표는 2027년 1월 현장 조사 후 각 핀 카드에 기록됩니다. 지금 보이는 ‘현장 조사 입력 예정’ 영역은 빈 자리표시입니다.</span></li>
         <li><b>GeoJSON</b><span>내보내기 파일은 RFC 7946 형식(외곽 링 반시계 방향, [경도, 위도] 순)으로 QGIS·ArcGIS 등에서 바로 열 수 있습니다.</span></li>
         <li><b>배경지도</b><span>도로·지형: OpenStreetMap 표준 타일 · 위성: Esri World Imagery</span></li>
@@ -539,7 +555,7 @@ if (!window.L) {
         [35.090727,129.032439],[35.092116,129.031533],[35.092370,129.031389],[35.092785,129.031301],[35.093173,129.031259],[35.093585,129.031393],
         [35.093940,129.031524],[35.093988,129.031615],[35.094066,129.031762],[35.094112,129.031935],[35.094228,129.032422],[35.094342,129.032995]
       ],
-      weekday: { level: 'restricted', label: '작업·출입통제', note: '평일 08:00~17:00 선박 수리·중장비 작업 구간입니다. 일반 방문객 출입을 통제하고 대평남로·봉래나루로 외곽 우회 동선을 이용합니다.' },
+      weekday: { level: 'restricted', label: '접근 제한 검토(잠정)', note: '평일 08:00~17:00 선박 수리·중장비 작업 구간입니다. 일반 방문객 출입을 제한하고 대평남로·봉래나루로 외곽 우회 동선을 이용합니다.' },
       weekend: { level: 'caution', label: '외곽 조망 주의', note: '비작업 시간대에도 작업장 내부 진입은 불가합니다. 해안 안전 펜스 바깥에서 산업유산 조망만 허용하는 방안을 검토합니다.' }
     },
     {
@@ -551,7 +567,7 @@ if (!window.L) {
         [35.096539,129.047228],[35.096058,129.047014],[35.095600,129.047700],[35.094758,129.048429],[35.094945,129.048123],[35.095659,129.046095],
         [35.095861,129.045548],[35.096067,129.044967],[35.096176,129.044643],[35.096663,129.044858],[35.096893,129.044150]
       ],
-      weekday: { level: 'restricted', label: '작업·출입통제', note: '대형 선박 접안·조선 작업 구역입니다. 보행로가 단절되는 구간으로 외곽 도로변 조망만 가능합니다.' },
+      weekday: { level: 'restricted', label: '접근 제한 검토(잠정)', note: '대형 선박 접안·조선 작업 구역입니다. 보행로가 단절되는 구간으로 외곽 도로변 조망만 가능합니다.' },
       weekend: { level: 'restricted', label: '진입 제한 유지', note: '주말에도 보안·안전상 내부 진입은 불가합니다. 봉래나루로 도로변에서 외곽 조망과 경계 지점 기록만 허용하는 방안을 검토합니다.' }
     },
     {
@@ -562,8 +578,8 @@ if (!window.L) {
         [35.094874,129.037496],[35.093705,129.037888],[35.093688,129.037908],[35.093540,129.038337],[35.093535,129.038377],[35.093570,129.038444],
         [35.093585,129.038459],[35.094769,129.038697],[35.094797,129.038727],[35.094821,129.038764],[35.094851,129.038818]
       ],
-      weekday: { level: 'caution', label: '조건부 개방', note: '하역·작업 차량이 이동하는 시간대입니다. 지정 보행 구간 중심으로 제한적 이용을 권장합니다.' },
-      weekend: { level: 'open', label: '전면 개방 후보', note: '주말·비작업 시간대 소규모 야외 전시, 답사 집결, 팝업 축제 활용을 검토할 수 있는 핵심 수변 공간입니다.' }
+      weekday: { level: 'caution', label: '조건부 활용 검토(잠정)', note: '하역·작업 차량이 이동하는 시간대입니다. 지정 보행 구간 중심으로 제한적 이용을 권장합니다.' },
+      weekend: { level: 'open', label: '전면 활용 검토(잠정)', note: '주말·비작업 시간대 소규모 야외 전시, 답사 집결, 팝업 축제 활용을 검토할 수 있는 핵심 수변 공간입니다.' }
     },
     {
       id: 'zone_cul', layer: 'open', name: '봉래나루로 문화 거점 (모모스 영도 일대)', shortName: '봉래나루로 문화 거점',
@@ -571,8 +587,8 @@ if (!window.L) {
       ring: [
         [35.096248,129.042072],[35.096453,129.042732],[35.096893,129.044150],[35.096067,129.044967],[35.095115,129.044459],[35.095569,129.043299],[35.095350,129.042545]
       ],
-      weekday: { level: 'open', label: '상시 연계 거점', note: '평일 방문객 유입이 활발한 기존 문화·상업 거점입니다. 물양장으로 이어지는 안전 동선의 출발점입니다.' },
-      weekend: { level: 'open', label: '축제 집결 거점', note: '주말 유동 인구가 집중되는 거점으로, 물양장 개방 구간과 연결한 도보 관람 프로그램의 기점입니다.' }
+      weekday: { level: 'open', label: '문화 연계 검토(잠정)', note: '평일 방문객 유입이 활발한 기존 문화·상업 거점입니다. 물양장으로 이어지는 안전 동선의 출발점입니다.' },
+      weekend: { level: 'open', label: '축제 집결 거점', note: '주말 유동 인구가 집중되는 거점으로, 물양장 문화 활용 검토 구간과 연결한 도보 관람 프로그램의 기점입니다.' }
     }
   ];
 
@@ -604,29 +620,29 @@ if (!window.L) {
     {
       id: 'spot_yd', num: 1, zoneId: 'zone_yd', lat: 35.091673, lng: 129.032705,
       name: '영도조선(주) 수리조선 일대', addr: '부산광역시 영도구 봉래동 수리조선 구역',
-      zoneLabel: '영도조선 수리조선 구역', tags: ['수리조선', '차량·중장비', '출입통제'],
-      weekday: { level: 'restricted', label: '작업·출입통제', view: false, note: '평일 08:00~17:00 선박 수리·중장비 작업 구간입니다. 일반 방문객 출입을 통제하고 대평남로·봉래나루로 외곽 우회 동선을 이용합니다.' },
+      zoneLabel: '영도조선 수리조선 구역', tags: ['수리조선', '차량·중장비', '접근 제한'],
+      weekday: { level: 'restricted', label: '접근 제한 검토(잠정)', view: false, note: '평일 08:00~17:00 선박 수리·중장비 작업 구간입니다. 일반 방문객 출입을 제한하고 대평남로·봉래나루로 외곽 우회 동선을 이용합니다.' },
       weekend: { level: 'caution', label: '외곽 조망 주의', view: true, note: '비작업 시간대에도 작업장 내부 진입은 불가합니다. 해안 안전 펜스 바깥에서 산업유산 조망만 허용하는 방안을 검토합니다.' }
     },
     {
       id: 'spot_mul', num: 2, zoneId: 'zone_mul', lat: 35.093422, lng: 129.037884,
       name: '봉래동 물양장 수변 구간', addr: '부산광역시 영도구 봉래나루로 42',
       zoneLabel: '봉래동 물양장 수변 구역', tags: ['물양장', '어선 계류', '수변 공간'],
-      weekday: { level: 'caution', label: '조건부 개방', view: true, note: '하역·작업 차량이 이동하는 시간대입니다. 지정 보행 구간 중심으로 제한적 이용을 권장합니다.' },
-      weekend: { level: 'open', label: '전면 개방 후보', view: true, note: '주말·비작업 시간대 소규모 야외 전시, 답사 집결, 팝업 축제 활용을 검토할 수 있는 핵심 수변 공간입니다.' }
+      weekday: { level: 'caution', label: '조건부 활용 검토(잠정)', view: true, note: '하역·작업 차량이 이동하는 시간대입니다. 지정 보행 구간 중심으로 제한적 이용을 권장합니다.' },
+      weekend: { level: 'open', label: '전면 활용 검토(잠정)', view: true, note: '주말·비작업 시간대 소규모 야외 전시, 답사 집결, 팝업 축제 활용을 검토할 수 있는 핵심 수변 공간입니다.' }
     },
     {
       id: 'spot_cul', num: 3, zoneId: 'zone_cul', lat: 35.096120, lng: 129.042549,
       name: '봉래나루로 문화 거점 (모모스 영도 일대)', addr: '부산광역시 영도구 봉래나루로 160',
       zoneLabel: '봉래나루로 문화 거점', tags: ['문화 거점', '카페·상업', '집결지'],
-      weekday: { level: 'open', label: '상시 연계 거점', view: true, note: '평일 방문객 유입이 활발한 기존 문화·상업 거점입니다. 물양장으로 이어지는 안전 동선의 출발점입니다.' },
-      weekend: { level: 'open', label: '축제 집결 거점', view: true, note: '주말 유동 인구가 집중되는 거점으로, 물양장 개방 구간과 연결한 도보 관람 프로그램의 기점입니다.' }
+      weekday: { level: 'open', label: '문화 연계 검토(잠정)', view: true, note: '평일 방문객 유입이 활발한 기존 문화·상업 거점입니다. 물양장으로 이어지는 안전 동선의 출발점입니다.' },
+      weekend: { level: 'open', label: '축제 집결 거점', view: true, note: '주말 유동 인구가 집중되는 거점으로, 물양장 문화 활용 검토 구간과 연결한 도보 관람 프로그램의 기점입니다.' }
     },
     {
       id: 'spot_ds', num: 4, zoneId: 'zone_ds', lat: 35.094884, lng: 129.046829,
       name: '대선조선(주) 전면 해안부', addr: '부산광역시 영도구 봉래동4가 12-2',
       zoneLabel: '대선조선 전면 해안부', tags: ['조선소', '대형 선박 접안', '경계 지점'],
-      weekday: { level: 'restricted', label: '작업·출입통제', view: true, note: '대형 선박 접안·조선 작업 구역입니다. 보행로가 단절되는 구간으로 외곽 도로변 조망만 가능합니다.' },
+      weekday: { level: 'restricted', label: '접근 제한 검토(잠정)', view: true, note: '대형 선박 접안·조선 작업 구역입니다. 보행로가 단절되는 구간으로 외곽 도로변 조망만 가능합니다.' },
       weekend: { level: 'restricted', label: '진입 제한 유지', view: true, note: '주말에도 보안·안전상 내부 진입은 불가합니다. 봉래나루로 도로변에서 외곽 조망과 경계 지점 기록만 허용하는 방안을 검토합니다.' }
     }
   ];
